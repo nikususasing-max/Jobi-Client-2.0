@@ -12,12 +12,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * VERSION-SENSITIVE: world render events, Camera#position() and VertexConsumer#setLineWidth
- * have all moved or been renamed between versions. Everything that touches them is in this file.
+ * VERSION-SENSITIVE: world render events and Camera#position() have moved or been renamed
+ * between versions. Newer versions also need a line width on each vertex. Everything that touches them is in this file.
  */
 public final class EspRenderer {
-    private static final float LINE_WIDTH = 2.0f;
-
     private EspRenderer() {}
 
     public static void init() {
@@ -85,7 +83,7 @@ public final class EspRenderer {
         dx /= len;
         dy /= len;
         dz /= len;
-        vc.addVertex(pose, x1, y1, z1).setColor(argb).setNormal(pose, dx, dy, dz).setLineWidth(LINE_WIDTH);
-        vc.addVertex(pose, x2, y2, z2).setColor(argb).setNormal(pose, dx, dy, dz).setLineWidth(LINE_WIDTH);
+        vc.addVertex(pose, x1, y1, z1).setColor(argb).setNormal(pose, dx, dy, dz);
+        vc.addVertex(pose, x2, y2, z2).setColor(argb).setNormal(pose, dx, dy, dz);
     }
 }
