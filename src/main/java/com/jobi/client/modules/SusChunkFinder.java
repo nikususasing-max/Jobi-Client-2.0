@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft;
  */
 public class SusChunkFinder extends EspModule {
     private final IntSetting minScore = integer("Min sus score", 100, 10, 3000, 10);
-    private final BoolSetting alerts = bool("Chat alerts", true);
+    private final BoolSetting alerts = bool("Screen alerts", true);
     private final Set<Long> seen = new HashSet<>();
     private List<String> lines = List.of();
 

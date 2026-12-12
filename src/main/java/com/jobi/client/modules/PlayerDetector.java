@@ -9,7 +9,7 @@ import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.network.chat.Component;
+import com.jobi.client.gui.Notifier;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -43,7 +43,7 @@ public class PlayerDetector extends Module {
     }
 
     private static void say(Minecraft mc, String msg, ChatFormatting color) {
-        mc.player.displayClientMessage(Component.literal("[Jobi] " + msg).withStyle(color), false);
+        Notifier.push(msg, color == ChatFormatting.RED ? 0xFFFF5555 : 0xFFFFFF55);
     }
 
     @Override

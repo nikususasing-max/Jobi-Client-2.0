@@ -24,7 +24,7 @@ public class BaseFinder extends EspModule {
     private final BoolSetting useManmade = bool("Count man-made blocks", true);
     private final IntSetting minManmade = integer("Min sus score with storage", 120, 10, 3000, 10);
     private final IntSetting minMobs = integer("Min mobs per chunk (0 = off)", 30, 0, 200, 5);
-    private final BoolSetting alerts = bool("Chat alerts", true);
+    private final BoolSetting alerts = bool("Screen alerts", true);
     private final Set<Long> seen = new HashSet<>();
     private List<String> lines = List.of();
 

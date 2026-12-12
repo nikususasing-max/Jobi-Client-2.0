@@ -24,6 +24,7 @@ public final class HudRenderer {
     private static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        Notifier.render(g);
         HudModule hud = ModuleManager.get(HudModule.class);
         if (hud == null || !hud.isEnabled()) return;
 

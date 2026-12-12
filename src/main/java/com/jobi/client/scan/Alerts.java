@@ -3,7 +3,7 @@ package com.jobi.client.scan;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
+import com.jobi.client.gui.Notifier;
 
 /** Chat messages for chunks the finders have not reported yet. */
 public final class Alerts {
@@ -17,8 +17,7 @@ public final class Alerts {
         for (ChunkInfo c : hits) {
             if (!seen.add(c.key())) continue;
             if (sent++ < MAX_PER_SCAN) {
-                mc.player.displayClientMessage(
-                        Component.literal("[Jobi] " + label + " at " + c.centerX() + ", " + c.centerZ()), false);
+                Notifier.push(label + " at " + c.centerX() + ", " + c.centerZ());
             }
         }
     }

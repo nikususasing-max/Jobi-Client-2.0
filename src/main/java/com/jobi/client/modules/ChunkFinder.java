@@ -20,7 +20,7 @@ import net.minecraft.client.Minecraft;
 public class ChunkFinder extends EspModule {
     private final Map<Kind, BoolSetting> kinds = new EnumMap<>(Kind.class);
     private final IntSetting minMatches = integer("Min blocks per chunk", 1, 1, 50, 1);
-    private final BoolSetting alerts = bool("Chat alerts", false);
+    private final BoolSetting alerts = bool("Screen alerts", false);
     private final Set<Long> seen = new HashSet<>();
     private List<String> lines = List.of();
 

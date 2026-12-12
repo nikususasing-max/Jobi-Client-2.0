@@ -35,7 +35,13 @@ public class ClickGui extends Screen {
     private static class Panel {
         int x, y;
         boolean collapsed;
+        boolean moved;
     }
+
+    private static final String[] TABS = {"Modules", "HUD", "Config"};
+    private int tab = 0;
+
+    private record Btn(String label, java.util.function.BooleanSupplier on, Runnable action) {}
 
     private static final Map<Category, Panel> PANELS = new EnumMap<>(Category.class);
 
@@ -52,15 +58,43 @@ public class ClickGui extends Screen {
 
     @Override
     protected void init() {
+        int perRow = Math.max(1, (this.width - 6) / (W + GAP));
+        int[] rowTop = new int[Category.values().length + 2];
         int i = 0;
         for (Category c : Category.values()) {
             Panel p = PANELS.computeIfAbsent(c, k -> new Panel());
-            if (p.x == 0 && p.y == 0) {
-                p.x = 6 + i * (W + GAP);
-                p.y = 22;
+            int row = i / perRow;
+            int col = i % perRow;
+            int height = HEAD + modulesIn(c).size() * ROW + 8;
+            rowTop[row + 1] = Math.max(rowTop[row + 1], rowTop[row] + height);
+            if (!p.moved) {
+                p.x = 6 + col * (W + GAP);
+                p.y = 22 + rowTop[row];
             }
             i++;
         }
+    }
+
+    private List<Btn> tabButtons() {
+        List<Btn> out = new ArrayList<>();
+        if (tab == 1) {
+            com.jobi.client.modules.HudModule hud = ModuleManager.get(com.jobi.client.modules.HudModule.class);
+            out.add(new Btn("HUD enabled", hud::isEnabled, hud::toggle));
+            for (BoolSetting s : hud.settings) out.add(new Btn(s.name, s::get, s::toggle));
+        } else if (tab == 2) {
+            out.add(new Btn("Save config now", () -> false, ModuleManager::save));
+            out.add(new Btn("Reset panel layout", () -> false, () -> {
+                for (Panel p : PANELS.values()) p.moved = false;
+                scroll = 0;
+                init();
+            }));
+            out.add(new Btn("Turn off all modules", () -> false, () -> {
+                for (Module m : ModuleManager.all()) {
+                    if (m.category != Category.MISC || !m.name.equals("HUD")) m.setEnabled(false);
+                }
+            }));
+        }
+        return out;
     }
 
     private List<Module> modulesIn(Category c) {
@@ -109,15 +143,32 @@ public class ClickGui extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
 
-        String tabs = "Modules   Config   GUI   HUD   Friends";
-        int tw = this.font.width(tabs) + 12;
-        g.fill(this.width / 2 - tw / 2, 2, this.width / 2 + tw / 2, 15, 0xE0301050);
-        g.drawString(this.font, tabs, this.width / 2 - tw / 2 + 6, 5, 0xFFE0C0FF);
+        int tabsW = 0;
+        for (String t : TABS) tabsW += this.font.width(t) + 16;
+        int tx = this.width / 2 - tabsW / 2;
+        for (int i = 0; i < TABS.length; i++) {
+            int w = this.font.width(TABS[i]) + 16;
+            g.fill(tx, 2, tx + w, 16, i == tab ? 0xF0D02828 : 0xE0501010);
+            g.drawString(this.font, TABS[i], tx + 8, 5, 0xFFFFFFFF);
+            tx += w;
+        }
+
+        if (tab != 0) {
+            int by = 24;
+            for (Btn b : tabButtons()) {
+                boolean hover = mouseX >= 6 && mouseX < 6 + 200 && mouseY >= by && mouseY < by + ROW;
+                int bg = b.on().getAsBoolean() ? 0xE02A6A45 : (hover ? 0xE0482828 : 0xE0201416);
+                g.fill(6, by, 206, by + ROW, bg);
+                text(g, b.label(), 10, by + 3, 0xFFFFFFFF, 192);
+                by += ROW + 2;
+            }
+            return;
+        }
 
         for (Category c : Category.values()) {
             Panel p = PANELS.get(c);
             int hy = p.y + scroll;
-            g.fill(p.x, hy, p.x + W, hy + HEAD - 1, 0xF09B30E8);
+            g.fill(p.x, hy, p.x + W, hy + HEAD - 1, 0xF0D02828);
             g.drawCenteredString(this.font, c.title, p.x + W / 2, hy + 3, 0xFFFFFFFF);
             g.drawString(this.font, p.collapsed ? "+" : "-", p.x + W - 10, hy + 3, 0xFFFFFFFF);
 
@@ -133,7 +184,7 @@ public class ClickGui extends Screen {
                     text(g, label, p.x + 7, r.y() + 3, 0xFF9FD8FF, W - 12);
                 } else if (r.bool() == null && r.integer() == null) {
                     Module m = r.module();
-                    int bg = m.isEnabled() ? 0xE0702AB0 : (hover ? 0xE0383048 : 0xE0181420);
+                    int bg = m.isEnabled() ? 0xE0B02020 : (hover ? 0xE0482828 : 0xE0201416);
                     g.fill(p.x, r.y(), p.x + W, r.y() + ROW, bg);
                     String label = m.name;
                     if (m.holdMode) label += " (hold)";
@@ -165,11 +216,37 @@ public class ClickGui extends Screen {
         double my = event.y();
         int button = event.button();
 
+        int tabsW = 0;
+        for (String t : TABS) tabsW += this.font.width(t) + 16;
+        int tx = this.width / 2 - tabsW / 2;
+        for (int i = 0; i < TABS.length; i++) {
+            int w = this.font.width(TABS[i]) + 16;
+            if (mx >= tx && mx < tx + w && my >= 2 && my < 16) {
+                tab = i;
+                return true;
+            }
+            tx += w;
+        }
+        if (tab != 0) {
+            int by = 24;
+            for (Btn b : tabButtons()) {
+                if (button == 0 && mx >= 6 && mx < 206 && my >= by && my < by + ROW) {
+                    b.action().run();
+                    return true;
+                }
+                by += ROW + 2;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+
         for (Category c : Category.values()) {
             Panel p = PANELS.get(c);
             int hy = p.y + scroll;
             if (mx >= p.x && mx < p.x + W && my >= hy && my < hy + HEAD) {
-                if (button == 0) dragging = p;
+                if (button == 0) {
+                    dragging = p;
+                    p.moved = true;
+                }
                 else if (button == 1) p.collapsed = !p.collapsed;
                 return true;
             }
