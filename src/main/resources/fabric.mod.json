@@ -3,7 +3,7 @@
   "id": "jobi",
   "version": "${version}",
   "name": "Jobi Client",
-  "description": "Utility client: HUD, Freecam, Player/Item/Storage/Bed/Block ESP, Chunk Finder, Sus Chunk Finder and Base Finder.",
+  "description": "Utility client: HUD, Freelook, Player/Item/Storage/Bed/Block ESP, Chunk Finder, Sus Chunk Finder and Base Finder.",
   "authors": ["You"],
   "license": "MIT",
   "icon": "assets/jobi/icon.png",

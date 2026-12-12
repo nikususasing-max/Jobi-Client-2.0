@@ -7,7 +7,7 @@ Use it only where cheats are allowed (singleplayer, your own server). Most publi
 ## Modules
 
 - **HUD**: watermark, FPS, coordinates, finder and player results, active module list
-- **Freecam** (toggle Left Alt): fly the camera around while your player stays put
+- **Freelook** (hold Left Alt): look around without turning your player
 - **Player ESP**: boxes around other players, nearest five listed on the HUD
 - **Item ESP**: dropped items, with an option for valuables only
 - **Entity ESP**: minecarts (chest, hopper, TNT, furnace), item frames, armor stands, villagers

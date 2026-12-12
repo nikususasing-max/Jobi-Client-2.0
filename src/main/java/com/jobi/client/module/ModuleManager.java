@@ -35,7 +35,7 @@ public final class ModuleManager {
         reg(new Fly(), Category.MOVEMENT);
         reg(new Speed(), Category.MOVEMENT);
         reg(new Step(), Category.MOVEMENT);
-        reg(new Freecam(), Category.RENDER);
+        reg(new Freelook(), Category.RENDER);
         reg(new Fullbright(), Category.RENDER);
         reg(new PlayerEsp(), Category.RENDER);
         reg(new ItemEsp(), Category.RENDER);
