@@ -47,7 +47,11 @@ jobs:
       - name: Apply update (if update folder exists)
         run: |
           if ls update/u*.txt > /dev/null 2>&1; then
-            cat update/u*.txt | base64 -d > u.tar.xz
+            ls -la update
+            wc -l update/u*.txt
+            for f in $(ls update/u*.txt | sort -V); do cat "$f"; echo; done | tr -d '\r \t' | grep -v '^$' | base64 -d > u.tar.xz
+            ls -l u.tar.xz
+            xz -t u.tar.xz
             tar -xJf u.tar.xz
             rm -rf update u.tar.xz
             git config user.name "github-actions"
