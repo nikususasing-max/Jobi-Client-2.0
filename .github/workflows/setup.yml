@@ -44,6 +44,19 @@ jobs:
           git commit -m "Add Jobi Client source"
           git push
 
+      - name: Apply update (if update folder exists)
+        run: |
+          if ls update/u*.txt > /dev/null 2>&1; then
+            cat update/u*.txt | base64 -d > u.tar.xz
+            tar -xJf u.tar.xz
+            rm -rf update u.tar.xz
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add -A
+            git commit -m "Apply update"
+            git push
+          fi
+
       - name: Build
         run: |
           chmod +x gradlew
