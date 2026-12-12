@@ -5,18 +5,27 @@ import com.jobi.client.module.EspModule;
 import com.jobi.client.render.EspBox;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 
-/** Entities that tend to give away bases and farms. */
+/** Entities that tend to give away bases, farms and danger. */
 public class EntityEsp extends EspModule {
     private final BoolSetting minecarts = bool("Minecarts (chest, hopper, TNT, furnace)", true);
     private final BoolSetting frames = bool("Item frames", true);
     private final BoolSetting stands = bool("Armor stands", true);
     private final BoolSetting villagers = bool("Villagers", false);
+    private final BoolSetting hostile = bool("Hostile mobs", false);
+    private final BoolSetting passive = bool("Passive animals", false);
+    private final BoolSetting boats = bool("Boats", false);
+    private final BoolSetting tnt = bool("Primed TNT / falling blocks", true);
+    private final BoolSetting crystals = bool("End crystals", true);
+    private final BoolSetting xp = bool("XP orbs", false);
+    private final BoolSetting projectiles = bool("Arrows / pearls", false);
 
     public EntityEsp() {
-        super("Entity ESP", "Minecarts, item frames, armor stands and villagers.");
+        super("Entity ESP", "Minecarts, frames, stands, villagers, mobs, boats, TNT, crystals and more.");
     }
 
     @Override
@@ -31,6 +40,13 @@ public class EntityEsp extends EspModule {
         if (frames.get() && (t == EntityType.ITEM_FRAME || t == EntityType.GLOW_ITEM_FRAME)) return 0xFFFFA040;
         if (stands.get() && t == EntityType.ARMOR_STAND) return 0xFFC0C0C0;
         if (villagers.get() && t == EntityType.VILLAGER) return 0xFF60D060;
+        if (tnt.get() && (t == EntityType.TNT || t == EntityType.FALLING_BLOCK)) return 0xFFFF2020;
+        if (crystals.get() && t == EntityType.END_CRYSTAL) return 0xFFFF60FF;
+        if (xp.get() && t == EntityType.EXPERIENCE_ORB) return 0xFF80FF40;
+        if (projectiles.get() && (t == EntityType.ARROW || t == EntityType.ENDER_PEARL)) return 0xFFFFFF60;
+        if (boats.get() && t.is(EntityTypeTags.BOATS)) return 0xFFA07040;
+        if (hostile.get() && t.getCategory() == MobCategory.MONSTER) return 0xFFFF5050;
+        if (passive.get() && t.getCategory() == MobCategory.CREATURE) return 0xFF70D0FF;
         return 0;
     }
 

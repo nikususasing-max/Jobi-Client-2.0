@@ -7,7 +7,7 @@ Use it only where cheats are allowed (singleplayer, your own server). Most publi
 ## Modules
 
 - **HUD**: watermark, FPS, coordinates, finder and player results, active module list
-- **Freelook** (hold Left Alt): look around without turning your player
+- **Freecam** (toggle Left Alt): fly the camera around while your player stays put
 - **Player ESP**: boxes around other players, nearest five listed on the HUD
 - **Item ESP**: dropped items, with an option for valuables only
 - **Entity ESP**: minecarts (chest, hopper, TNT, furnace), item frames, armor stands, villagers
@@ -50,7 +50,7 @@ Needs JDK 21.
 These are isolated so they are quick to fix:
 
 - `render/EspLayers.java`: builds the no-depth-test line layer. The render pipeline API changes almost every version.
-- `render/EspRenderer.java`: Fabric world render event, `Camera#position()`, `setLineWidth`.
+- `render/EspRenderer.java`: Fabric world render event, `Camera#position()`. Line width is not set per vertex on 1.21.10; newer versions need it.
 - `gui/HudRenderer.java`: `HudRenderCallback` (deprecated in newer Fabric API) and `Minecraft#getFps()`.
 - `mixin/CameraMixin.java`: assumes `Camera#setRotation(float, float)`.
 - `gui/ClickGui.java`: `KeyEvent` / `MouseButtonEvent` signatures (1.21.9+).
@@ -62,3 +62,10 @@ Paste any compile error back and it can be fixed in one pass.
 ## Supporting newer versions
 
 Keep one branch per Minecraft version and only adapt the files above. Everything else (modules, scanning, config) is version-neutral.
+
+## Update: categories and new ESPs
+Menu is now column based (Combat, Player, Movement, Render, World, Misc). Drag a title to move a column,
+right click a title to collapse it. New: Redstone ESP, Valuable ESP, Fullbright, Sprint, Auto Jump, Auto Walk,
+Fly, Speed, Step, Auto Respawn, Anti AFK, Auto Totem, Kill Aura.
+Also: Structure ESP, Base Blocks ESP, Light Overlay (mob spawn spots), Player Detector (players and staff),
+Auto Mine, and many more Entity ESP options.

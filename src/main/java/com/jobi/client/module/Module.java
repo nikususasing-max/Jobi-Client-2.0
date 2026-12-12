@@ -14,6 +14,8 @@ public abstract class Module {
     public int key = -1;
     /** Hold modules are active only while their key is held down. */
     public boolean holdMode = false;
+    /** Which menu column this module lives in. Set by ModuleManager. */
+    public Category category = Category.MISC;
 
     boolean wasDown = false;
     private boolean enabled = false;

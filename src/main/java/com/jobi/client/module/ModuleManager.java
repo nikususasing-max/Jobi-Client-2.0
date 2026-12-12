@@ -6,17 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.jobi.client.gui.HudRenderer;
-import com.jobi.client.modules.BaseFinder;
-import com.jobi.client.modules.BedEsp;
-import com.jobi.client.modules.BlockEsp;
-import com.jobi.client.modules.ChunkFinder;
-import com.jobi.client.modules.EntityEsp;
-import com.jobi.client.modules.Freelook;
-import com.jobi.client.modules.HudModule;
-import com.jobi.client.modules.ItemEsp;
-import com.jobi.client.modules.PlayerEsp;
-import com.jobi.client.modules.StorageEsp;
-import com.jobi.client.modules.SusChunkFinder;
+import com.jobi.client.modules.*;
 import com.jobi.client.render.EspBox;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -34,21 +24,44 @@ public final class ModuleManager {
     private ModuleManager() {}
 
     public static void init() {
-        MODULES.add(new HudModule());
-        MODULES.add(new Freelook());
-        MODULES.add(new PlayerEsp());
-        MODULES.add(new ItemEsp());
-        MODULES.add(new EntityEsp());
-        MODULES.add(new StorageEsp());
-        MODULES.add(new BedEsp());
-        MODULES.add(new BlockEsp());
-        MODULES.add(new ChunkFinder());
-        MODULES.add(new SusChunkFinder());
-        MODULES.add(new BaseFinder());
+        reg(new HudModule(), Category.MISC);
+        reg(new KillAura(), Category.COMBAT);
+        reg(new AutoTotem(), Category.COMBAT);
+        reg(new AutoRespawn(), Category.PLAYER);
+        reg(new AntiAfk(), Category.PLAYER);
+        reg(new Sprint(), Category.MOVEMENT);
+        reg(new AutoJump(), Category.MOVEMENT);
+        reg(new AutoWalk(), Category.MOVEMENT);
+        reg(new Fly(), Category.MOVEMENT);
+        reg(new Speed(), Category.MOVEMENT);
+        reg(new Step(), Category.MOVEMENT);
+        reg(new Freecam(), Category.RENDER);
+        reg(new Fullbright(), Category.RENDER);
+        reg(new PlayerEsp(), Category.RENDER);
+        reg(new ItemEsp(), Category.RENDER);
+        reg(new EntityEsp(), Category.RENDER);
+        reg(new StorageEsp(), Category.RENDER);
+        reg(new BedEsp(), Category.RENDER);
+        reg(new BlockEsp(), Category.RENDER);
+        reg(new RedstoneEsp(), Category.RENDER);
+        reg(new ValuableEsp(), Category.RENDER);
+        reg(new StructureEsp(), Category.RENDER);
+        reg(new BaseBlocksEsp(), Category.RENDER);
+        reg(new LightOverlay(), Category.RENDER);
+        reg(new AutoMine(), Category.WORLD);
+        reg(new PlayerDetector(), Category.MISC);
+        reg(new ChunkFinder(), Category.WORLD);
+        reg(new SusChunkFinder(), Category.WORLD);
+        reg(new BaseFinder(), Category.WORLD);
 
         get(HudModule.class).setEnabled(true); // on by default; a saved config can turn it off
         load();
         HudRenderer.init();
+    }
+
+    private static void reg(Module m, Category c) {
+        m.category = c;
+        MODULES.add(m);
     }
 
     public static List<Module> all() {
@@ -101,6 +114,7 @@ public final class ModuleManager {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.isEnabled() && !m.holdMode);
             o.addProperty("key", m.key);
+            o.addProperty("hold", m.holdMode);
             JsonObject settings = new JsonObject();
             for (BoolSetting s : m.settings) settings.addProperty(s.name, s.get());
             for (IntSetting s : m.intSettings) settings.addProperty(s.name, s.get());
@@ -123,6 +137,7 @@ public final class ModuleManager {
                 if (el == null || !el.isJsonObject()) continue;
                 JsonObject o = el.getAsJsonObject();
                 if (o.has("key")) m.key = o.get("key").getAsInt();
+                if (o.has("hold")) m.holdMode = o.get("hold").getAsBoolean();
                 if (o.has("settings")) {
                     JsonObject s = o.getAsJsonObject("settings");
                     for (BoolSetting setting : m.settings) {
