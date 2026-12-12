@@ -23,7 +23,28 @@ import net.minecraft.world.phys.AABB;
 public abstract class BlockGroupEsp extends EspModule {
     private static final int MAX_BOXES = 5000;
 
-    private record Group(BoolSetting on, int color, Block[] blocks) {}
+    private static final class Group {
+        final BoolSetting on;
+        final int color;
+        Block[] blocks;
+        final TagKey<Block> tag;
+
+        Group(BoolSetting on, int color, Block[] blocks, TagKey<Block> tag) {
+            this.on = on;
+            this.color = color;
+            this.blocks = blocks;
+            this.tag = tag;
+        }
+
+        /** Tag contents are not loaded when the game starts, so they are looked up on first use in a world. */
+        Block[] blocks() {
+            if (blocks == null) {
+                blocks = BuiltInRegistries.BLOCK.stream()
+                        .filter(b -> b.defaultBlockState().is(tag)).toArray(Block[]::new);
+            }
+            return blocks;
+        }
+    }
 
     private final List<Group> groups = new ArrayList<>();
     private final IntSetting range = integer("Range (chunks)", 5, 1, 12, 1);
@@ -32,13 +53,13 @@ public abstract class BlockGroupEsp extends EspModule {
         super(name, description);
     }
 
-    /** All blocks in a block tag, e.g. every door type. */
-    protected static Block[] tag(TagKey<Block> tag) {
-        return BuiltInRegistries.BLOCK.stream().filter(b -> b.defaultBlockState().is(tag)).toArray(Block[]::new);
+    protected void add(String name, boolean enabled, int color, Block... blocks) {
+        groups.add(new Group(bool(name, enabled), color, blocks, null));
     }
 
-    protected void add(String name, boolean enabled, int color, Block... blocks) {
-        groups.add(new Group(bool(name, enabled), color, blocks));
+    /** A group made of every block in a block tag (doors, banners...). Resolved lazily. */
+    protected void addTag(String name, boolean enabled, int color, TagKey<Block> tag) {
+        groups.add(new Group(bool(name, enabled), color, null, tag));
     }
 
     @Override
@@ -50,8 +71,8 @@ public abstract class BlockGroupEsp extends EspModule {
     protected void collect(Minecraft mc, List<EspBox> out) {
         Map<Block, Integer> active = new IdentityHashMap<>();
         for (Group g : groups) {
-            if (!g.on().get()) continue;
-            for (Block b : g.blocks()) active.put(b, g.color());
+            if (!g.on.get()) continue;
+            for (Block b : g.blocks()) active.put(b, g.color);
         }
         if (active.isEmpty()) return;
 
