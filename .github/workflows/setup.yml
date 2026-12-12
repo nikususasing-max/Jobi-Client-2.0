@@ -29,6 +29,7 @@ jobs:
             tar -xJf jobi.tar.xz
             rm -rf parts jobi.tar.xz
             mkdir /tmp/w && cd /tmp/w
+            touch settings.gradle
             gradle wrapper --gradle-version 8.14.3
             cp -r gradlew gradlew.bat gradle "$GITHUB_WORKSPACE"/
             echo "fresh=true" >> "$GITHUB_OUTPUT"
