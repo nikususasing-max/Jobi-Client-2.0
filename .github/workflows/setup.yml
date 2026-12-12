@@ -47,7 +47,16 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew build --no-daemon --console=plain 2>&1 | tee build.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Show errors
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            msg=$(grep -E "error:|What went wrong|Could not|FAILED" -A2 build.log | head -30 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Build errors::$msg"
+          fi
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
