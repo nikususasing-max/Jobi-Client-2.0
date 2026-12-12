@@ -5,7 +5,7 @@ import com.jobi.client.module.EspModule;
 import com.jobi.client.render.EspBox;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -33,6 +33,11 @@ public class EntityEsp extends EspModule {
         return 2;
     }
 
+    private static boolean isBoat(EntityType<?> t) {
+        String path = BuiltInRegistries.ENTITY_TYPE.getKey(t).getPath();
+        return path.endsWith("boat") || path.endsWith("raft");
+    }
+
     private int colorOf(EntityType<?> t) {
         if (minecarts.get() && (t == EntityType.MINECART || t == EntityType.CHEST_MINECART
                 || t == EntityType.HOPPER_MINECART || t == EntityType.TNT_MINECART
@@ -44,7 +49,7 @@ public class EntityEsp extends EspModule {
         if (crystals.get() && t == EntityType.END_CRYSTAL) return 0xFFFF60FF;
         if (xp.get() && t == EntityType.EXPERIENCE_ORB) return 0xFF80FF40;
         if (projectiles.get() && (t == EntityType.ARROW || t == EntityType.ENDER_PEARL)) return 0xFFFFFF60;
-        if (boats.get() && t.is(EntityTypeTags.BOATS)) return 0xFFA07040;
+        if (boats.get() && isBoat(t)) return 0xFFA07040;
         if (hostile.get() && t.getCategory() == MobCategory.MONSTER) return 0xFFFF5050;
         if (passive.get() && t.getCategory() == MobCategory.CREATURE) return 0xFF70D0FF;
         return 0;
