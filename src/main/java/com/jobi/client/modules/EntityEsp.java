@@ -1,0 +1,44 @@
+package com.jobi.client.modules;
+
+import com.jobi.client.module.BoolSetting;
+import com.jobi.client.module.EspModule;
+import com.jobi.client.render.EspBox;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+
+/** Entities that tend to give away bases and farms. */
+public class EntityEsp extends EspModule {
+    private final BoolSetting minecarts = bool("Minecarts (chest, hopper, TNT, furnace)", true);
+    private final BoolSetting frames = bool("Item frames", true);
+    private final BoolSetting stands = bool("Armor stands", true);
+    private final BoolSetting villagers = bool("Villagers", false);
+
+    public EntityEsp() {
+        super("Entity ESP", "Minecarts, item frames, armor stands and villagers.");
+    }
+
+    @Override
+    protected int interval() {
+        return 2;
+    }
+
+    private int colorOf(EntityType<?> t) {
+        if (minecarts.get() && (t == EntityType.MINECART || t == EntityType.CHEST_MINECART
+                || t == EntityType.HOPPER_MINECART || t == EntityType.TNT_MINECART
+                || t == EntityType.FURNACE_MINECART || t == EntityType.SPAWNER_MINECART)) return 0xFFD0A060;
+        if (frames.get() && (t == EntityType.ITEM_FRAME || t == EntityType.GLOW_ITEM_FRAME)) return 0xFFFFA040;
+        if (stands.get() && t == EntityType.ARMOR_STAND) return 0xFFC0C0C0;
+        if (villagers.get() && t == EntityType.VILLAGER) return 0xFF60D060;
+        return 0;
+    }
+
+    @Override
+    protected void collect(Minecraft mc, List<EspBox> out) {
+        for (Entity e : mc.level.entitiesForRendering()) {
+            int color = colorOf(e.getType());
+            if (color != 0) out.add(new EspBox(e.getBoundingBox().inflate(0.05), color));
+        }
+    }
+}

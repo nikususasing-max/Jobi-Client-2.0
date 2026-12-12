@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "jobi",
+  "version": "${version}",
+  "name": "Jobi Client",
+  "description": "Utility client: HUD, Freelook, Player/Item/Storage/Bed/Block ESP, Chunk Finder, Sus Chunk Finder and Base Finder.",
+  "authors": ["You"],
+  "license": "MIT",
+  "icon": "assets/jobi/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.jobi.client.Jobi"]
+  },
+  "mixins": ["jobi.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": ">=1.21.10",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
