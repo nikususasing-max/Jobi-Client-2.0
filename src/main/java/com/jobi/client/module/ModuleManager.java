@@ -27,13 +27,18 @@ public final class ModuleManager {
         reg(new HudModule(), Category.MISC);
         reg(new KillAura(), Category.COMBAT);
         reg(new TriggerBot(), Category.COMBAT);
+        reg(new AutoClicker(), Category.COMBAT);
+        reg(new BowAimbot(), Category.COMBAT);
         reg(new AutoTotem(), Category.COMBAT);
         reg(new AutoRespawn(), Category.PLAYER);
         reg(new AntiAfk(), Category.PLAYER);
         reg(new DeathPoint(), Category.PLAYER);
         reg(new Warnings(), Category.PLAYER);
         reg(new Sneak(), Category.PLAYER);
+        reg(new AutoEat(), Category.PLAYER);
+        reg(new Reach(), Category.PLAYER);
         reg(new Panic(), Category.MISC);
+        reg(new CoordSnapper(), Category.MISC);
         reg(new Sprint(), Category.MOVEMENT);
         reg(new AutoJump(), Category.MOVEMENT);
         reg(new AutoWalk(), Category.MOVEMENT);
@@ -44,6 +49,12 @@ public final class ModuleManager {
         reg(new AirJump(), Category.MOVEMENT);
         reg(new Spider(), Category.MOVEMENT);
         reg(new Jesus(), Category.MOVEMENT);
+        reg(new LongJump(), Category.MOVEMENT);
+        reg(new FastClimb(), Category.MOVEMENT);
+        reg(new ElytraBoost(), Category.MOVEMENT);
+        reg(new AntiVoid(), Category.MOVEMENT);
+        reg(new Parkour(), Category.MOVEMENT);
+        reg(new SafeWalk(), Category.MOVEMENT);
         reg(new Freelook(), Category.RENDER);
         reg(new Freecam(), Category.RENDER);
         reg(new Fullbright(), Category.RENDER);
@@ -62,6 +73,10 @@ public final class ModuleManager {
         reg(new HazardEsp(), Category.RENDER);
         reg(new NetherEsp(), Category.RENDER);
         reg(new ChunkBorders(), Category.RENDER);
+        reg(new NatureEsp(), Category.RENDER);
+        reg(new LogoutSpots(), Category.RENDER);
+        reg(new TunnelEsp(), Category.RENDER);
+        reg(new Trajectories(), Category.RENDER);
         reg(new Breadcrumbs(), Category.RENDER);
         reg(new AutoMine(), Category.WORLD);
         reg(new PlayerDetector(), Category.MISC);
@@ -103,7 +118,11 @@ public final class ModuleManager {
         for (Module m : MODULES) {
             if (m.key != -1) {
                 boolean down = mc.screen == null && GLFW.glfwGetKey(window, m.key) == GLFW.GLFW_PRESS;
-                if (m.holdMode) m.setEnabled(down);
+                if (m.holdMode) {
+                    if (down) m.holdGrace = 4;
+                    else if (m.holdGrace > 0) m.holdGrace--;
+                    m.setEnabled(down || m.holdGrace > 0);
+                }
                 else if (down && !m.wasDown) m.toggle();
                 m.wasDown = down;
             }

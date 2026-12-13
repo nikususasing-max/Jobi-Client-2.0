@@ -18,6 +18,8 @@ public abstract class Module {
     public Category category = Category.MISC;
 
     boolean wasDown = false;
+    /** Ticks a hold module stays on after its key is released, so flickering key input does not make it twitch. */
+    int holdGrace = 0;
     private boolean enabled = false;
 
     protected Module(String name, String description) {

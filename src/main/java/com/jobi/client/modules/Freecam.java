@@ -104,5 +104,12 @@ public class Freecam extends Module {
     public void mouseTurn(double dx, double dy) {
         yaw += (float) dx * 0.15f;
         pitch = Mth.clamp(pitch + (float) dy * 0.15f, -90.0f, 90.0f);
+        if (stand != null) {
+            // apply right away (not only on the next tick) so looking around is smooth
+            stand.setYRot(yaw);
+            stand.setXRot(pitch);
+            stand.yRotO = yaw;
+            stand.xRotO = pitch;
+        }
     }
 }

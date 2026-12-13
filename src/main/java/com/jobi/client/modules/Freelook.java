@@ -13,6 +13,8 @@ public class Freelook extends Module {
 
     private final BoolSetting thirdPerson = bool("Third person", true);
     private CameraType previousCamera;
+    private float lockYaw;
+    private float lockPitch;
 
     public Freelook() {
         super("Freelook", "Hold the key to look around without turning your player.");
@@ -26,6 +28,8 @@ public class Freelook extends Module {
         if (mc.player == null) return;
         yaw = mc.player.getYRot();
         pitch = mc.player.getXRot();
+        lockYaw = yaw;
+        lockPitch = pitch;
         if (thirdPerson.get()) {
             previousCamera = mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -39,6 +43,13 @@ public class Freelook extends Module {
             mc.options.setCameraType(previousCamera);
             previousCamera = null;
         }
+    }
+
+    @Override
+    public void onTick(Minecraft mc) {
+        // keep your real rotation fixed, whatever input source tries to turn it
+        mc.player.setYRot(lockYaw);
+        mc.player.setXRot(lockPitch);
     }
 
     /** Called from EntityMixin with raw mouse deltas instead of turning the player. */
