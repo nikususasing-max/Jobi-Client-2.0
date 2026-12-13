@@ -19,8 +19,8 @@ import org.lwjgl.glfw.GLFW;
 public class Freecam extends Module {
     private final IntSetting speed = integer("Speed", 3, 1, 10, 1);
 
-    private float yaw;
-    private float pitch;
+    public float yaw;
+    public float pitch;
     private Vec3 eye = Vec3.ZERO;
     private ArmorStand stand;
     private ClientLevel standLevel;
@@ -89,13 +89,13 @@ public class Freecam extends Module {
         double side = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
         double up = (mc.options.keyJump.isDown() ? 1 : 0) - (mc.options.keyShift.isDown() ? 1 : 0);
 
-        // move along the camera's real look/left vectors, so W is always "where you are looking"
-        var cam = mc.gameRenderer.getMainCamera();
-        var look = cam.getLookVector();
-        var left = cam.getLeftVector();
-        double dx = look.x() * fwd + left.x() * side;
-        double dy = look.y() * fwd + left.y() * side + up;
-        double dz = look.z() * fwd + left.z() * side;
+        // the camera is forced to use yaw/pitch, so move along that exact look direction
+        double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch);
+        double lx = -Math.sin(yr) * Math.cos(pr), ly = -Math.sin(pr), lz = Math.cos(yr) * Math.cos(pr);
+        double sx = Math.cos(yr), sz = Math.sin(yr); // left vector
+        double dx = lx * fwd + sx * side;
+        double dy = ly * fwd + up;
+        double dz = lz * fwd + sz * side;
         eye = eye.add(dx * s, dy * s, dz * s);
         place(false);
     }

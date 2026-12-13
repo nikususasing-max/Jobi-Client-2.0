@@ -59,6 +59,18 @@ public final class ModuleManager {
         reg(new SafeWalk(), Category.MOVEMENT);
         reg(new Freelook(), Category.RENDER);
         reg(new Freecam(), Category.RENDER);
+        reg(new Xray(), Category.RENDER);
+        reg(new PortalEsp(), Category.RENDER);
+        reg(new UtilityEsp(), Category.RENDER);
+        reg(new FarmEsp(), Category.RENDER);
+        reg(new Glide(), Category.MOVEMENT);
+        reg(new Jetpack(), Category.MOVEMENT);
+        reg(new WaterSpeed(), Category.MOVEMENT);
+        reg(new AutoLog(), Category.PLAYER);
+        reg(new SpawnerEsp(), Category.RENDER);
+        reg(new AimAssist(), Category.COMBAT);
+        reg(new CrystalAura(), Category.COMBAT);
+        reg(new AutoArmor(), Category.COMBAT);
         reg(new Fullbright(), Category.RENDER);
         reg(new PlayerEsp(), Category.RENDER);
         reg(new ItemEsp(), Category.RENDER);

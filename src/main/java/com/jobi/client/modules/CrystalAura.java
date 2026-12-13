@@ -1,0 +1,99 @@
+package com.jobi.client.modules;
+
+import com.jobi.client.module.BoolSetting;
+import com.jobi.client.module.IntSetting;
+import com.jobi.client.module.Module;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Crystal PvP helper: places end crystals next to the nearest player and breaks crystals near them. */
+public class CrystalAura extends Module {
+    private final BoolSetting place = bool("Place crystals", true);
+    private final BoolSetting breakIt = bool("Break crystals", true);
+    private final IntSetting targetRange = integer("Target range", 8, 3, 12, 1);
+    private final IntSetting delay = integer("Delay (ticks)", 2, 0, 10, 1);
+    private final IntSetting minSelf = integer("Min distance from you", 3, 1, 6, 1);
+    private int cooldown;
+
+    public CrystalAura() {
+        super("Crystal Aura", "Places and breaks end crystals around the nearest player.");
+    }
+
+    private Player target(Minecraft mc) {
+        Player best = null;
+        double bd = targetRange.get();
+        for (Player p : mc.level.players()) {
+            if (p == mc.player || !p.isAlive() || p.isSpectator()) continue;
+            double d = mc.player.distanceTo(p);
+            if (d <= bd) {
+                bd = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public void onTick(Minecraft mc) {
+        if (mc.gameMode == null || mc.screen != null) return;
+        if (cooldown-- > 0) return;
+        Player t = target(mc);
+        if (t == null) return;
+
+        if (breakIt.get()) {
+            for (Entity e : mc.level.entitiesForRendering()) {
+                if (!(e instanceof EndCrystal) || !e.isAlive()) continue;
+                if (mc.player.distanceTo(e) > 4.5 || e.distanceTo(t) > 6.5) continue;
+                mc.gameMode.attack(mc.player, e);
+                mc.player.swing(InteractionHand.MAIN_HAND);
+                cooldown = delay.get();
+                return;
+            }
+        }
+
+        if (!place.get()) return;
+        InteractionHand hand = null;
+        if (mc.player.getMainHandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.MAIN_HAND;
+        else if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.OFF_HAND;
+        if (hand == null) return;
+
+        Vec3 eye = mc.player.getEyePosition();
+        BlockPos base = mc.player.blockPosition();
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dy = -3; dy <= 2; dy++) {
+                for (int dz = -5; dz <= 5; dz++) {
+                    p.set(base.getX() + dx, base.getY() + dy, base.getZ() + dz);
+                    BlockState s = mc.level.getBlockState(p);
+                    if (!s.is(Blocks.OBSIDIAN) && !s.is(Blocks.BEDROCK)) continue;
+                    Vec3 top = new Vec3(p.getX() + 0.5, p.getY() + 1.0, p.getZ() + 0.5);
+                    if (eye.distanceTo(top) > 4.5) continue;
+                    if (top.distanceTo(mc.player.position()) < minSelf.get()) continue;
+                    if (!mc.level.getBlockState(p.above()).isAir()) continue;
+                    if (!mc.level.getBlockState(p.above(2)).isAir()) continue;
+                    double d = top.distanceTo(t.position());
+                    if (d > 6.0 || d >= bestDist) continue;
+                    bestDist = d;
+                    best = p.immutable();
+                }
+            }
+        }
+        if (best == null) return;
+        Vec3 hit = new Vec3(best.getX() + 0.5, best.getY() + 1.0, best.getZ() + 0.5);
+        mc.gameMode.useItemOn(mc.player, hand, new BlockHitResult(hit, Direction.UP, best, false));
+        mc.player.swing(hand);
+        cooldown = delay.get();
+    }
+}
