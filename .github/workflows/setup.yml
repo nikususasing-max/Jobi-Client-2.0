@@ -106,6 +106,7 @@ jobs:
           sed -i 's/^fabric_version=.*/fabric_version=0.141.3+1.21.11/' gradle.properties
           sed -i 's/^archives_base_name=.*/archives_base_name=jobi-client-1.21.11/' gradle.properties
           sed -i "s/id 'fabric-loom' version '1.11-SNAPSHOT'/id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT'/" build.gradle
+          cp alt/1.21.11/*.java src/main/java/com/jobi/client/render/
           cat gradle.properties
           grep -n "loom" build.gradle
 
@@ -118,7 +119,7 @@ jobs:
         if: failure()
         run: |
           if [ -f build.log ]; then
-            msg=$(grep -E "error:|What went wrong|Could not|FAILED" -A2 build.log | head -30 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            msg=$(grep -E "error:|What went wrong|Could not|FAILED" -A2 build.log | head -60 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=Build errors 1.21.11::$msg"
           fi
 
