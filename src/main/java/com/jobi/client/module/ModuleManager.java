@@ -38,6 +38,7 @@ public final class ModuleManager {
         reg(new Sneak(), Category.PLAYER);
         reg(new AutoEat(), Category.PLAYER);
         reg(new Reach(), Category.PLAYER);
+        reg(new NoFall(), Category.PLAYER);
         reg(new Panic(), Category.MISC);
         reg(new CoordSnapper(), Category.MISC);
         reg(new Sprint(), Category.MOVEMENT);

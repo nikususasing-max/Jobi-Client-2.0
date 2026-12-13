@@ -89,10 +89,14 @@ public class Freecam extends Module {
         double side = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
         double up = (mc.options.keyJump.isDown() ? 1 : 0) - (mc.options.keyShift.isDown() ? 1 : 0);
 
-        double rad = Math.toRadians(yaw);
-        double sin = Mth.sin((float) rad);
-        double cos = Mth.cos((float) rad);
-        eye = eye.add((-sin * fwd + cos * side) * s, up * s, (cos * fwd + sin * side) * s);
+        // move along the camera's real look/left vectors, so W is always "where you are looking"
+        var cam = mc.gameRenderer.getMainCamera();
+        var look = cam.getLookVector();
+        var left = cam.getLeftVector();
+        double dx = look.x() * fwd + left.x() * side;
+        double dy = look.y() * fwd + left.y() * side + up;
+        double dz = look.z() * fwd + left.z() * side;
+        eye = eye.add(dx * s, dy * s, dz * s);
         place(false);
     }
 

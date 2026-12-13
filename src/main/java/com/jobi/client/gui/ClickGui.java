@@ -49,6 +49,8 @@ public class ClickGui extends Screen {
     private Module listening;
     private Panel dragging;
     private int scroll = 0;
+    private String query = "";
+    private boolean searching;
 
     private record Row(Module module, BoolSetting bool, IntSetting integer, int y, String special) {}
 
@@ -67,7 +69,7 @@ public class ClickGui extends Screen {
             Panel p = PANELS.computeIfAbsent(c, k -> new Panel());
             if (!p.moved) {
                 p.x = left + i * (W + GAP);
-                p.y = 28;
+                p.y = 40;
             }
             i++;
         }
@@ -98,7 +100,7 @@ public class ClickGui extends Screen {
     private List<Module> modulesIn(Category c) {
         List<Module> out = new ArrayList<>();
         for (Module m : ModuleManager.all()) {
-            if (m.category == c) out.add(m);
+            if (m.category == c && (query.isEmpty() || m.name.toLowerCase().contains(query))) out.add(m);
         }
         return out;
     }
@@ -153,6 +155,14 @@ public class ClickGui extends Screen {
         fit(g, s, x, y, color, width, false);
     }
 
+    private int sbW() {
+        return Math.min(170, this.width - 12);
+    }
+
+    private boolean inSearch(double mx, double my) {
+        return mx >= 6 && mx < 6 + sbW() && my >= 23 && my < 37;
+    }
+
     private static void border(GuiGraphics g, int x1, int y1, int x2, int y2, int c) {
         g.fill(x1, y1, x2, y1 + 1, c);
         g.fill(x1, y2 - 1, x2, y2, c);
@@ -182,6 +192,14 @@ public class ClickGui extends Screen {
             if (sel) g.fill(tx, 17, tx + w, 19, 0xFFFFFFFF);
             g.drawString(this.font, TABS[i], tx + 8, 6, sel ? 0xFFFFFFFF : 0xFFE0B0B0);
             tx += w;
+        }
+
+        if (tab == 0) {
+            int sw = sbW();
+            g.fill(6, 23, 6 + sw, 37, 0xE0140A0C);
+            border(g, 6, 23, 6 + sw, 37, searching ? 0xFFFF5050 : 0xFF601818);
+            String shown = query.isEmpty() && !searching ? "Search modules..." : query + (searching ? "_" : "");
+            text(g, shown, 10, 27, query.isEmpty() && !searching ? 0xFF887878 : 0xFFFFFFFF, sw - 8);
         }
 
         if (tab != 0) {
@@ -252,7 +270,7 @@ public class ClickGui extends Screen {
         }
 
         g.fill(0, this.height - 13, this.width, this.height, 0xB0100606);
-        fit(g, "Left: toggle | Right: settings + keybind | Drag titles | Scroll | R-Shift: close",
+        fit(g, "Left: toggle | Right: settings + keybind | Tap search to type | Drag titles | Scroll | R-Shift: close",
                 6, this.height - 10, 0xFFAAAAAA, this.width - 12, false);
     }
 
@@ -285,6 +303,8 @@ public class ClickGui extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
+        searching = inSearch(mx, my);
+        if (searching) return true;
         for (Category c : Category.values()) {
             Panel p = PANELS.get(c);
             int hy = p.y + scroll;
@@ -367,6 +387,23 @@ public class ClickGui extends Screen {
             }
             listening = null;
             return true;
+        }
+        if (searching && tab == 0) {
+            boolean changed = true;
+            if (k >= GLFW.GLFW_KEY_A && k <= GLFW.GLFW_KEY_Z) query += (char) ('a' + (k - GLFW.GLFW_KEY_A));
+            else if (k >= GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_9) query += (char) ('0' + (k - GLFW.GLFW_KEY_0));
+            else if (k == GLFW.GLFW_KEY_SPACE) query += " ";
+            else if (k == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
+            } else if (k == GLFW.GLFW_KEY_ESCAPE || k == GLFW.GLFW_KEY_ENTER) {
+                searching = false;
+                return true;
+            } else changed = false;
+            if (changed) {
+                if (query.length() > 24) query = query.substring(0, 24);
+                scroll = 0;
+                return true;
+            }
         }
         if (k == GLFW.GLFW_KEY_RIGHT_SHIFT) {
             Jobi.guiKeyDown = true;
