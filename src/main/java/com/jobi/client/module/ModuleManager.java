@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.jobi.client.gui.HudRenderer;
+import com.jobi.client.gui.Notifier;
 import com.jobi.client.modules.*;
 import com.jobi.client.render.EspBox;
 import java.io.IOException;
@@ -126,7 +127,16 @@ public final class ModuleManager {
                 else if (down && !m.wasDown) m.toggle();
                 m.wasDown = down;
             }
-            if (m.isEnabled()) m.onTick(mc);
+            if (m.isEnabled()) {
+                try {
+                    m.onTick(mc);
+                } catch (RuntimeException | LinkageError e) {
+                    // a broken module is switched off and reported instead of crashing the game
+                    m.setEnabled(false);
+                    Notifier.push(m.name + " crashed: " + e, 0xFFFF5555);
+                    e.printStackTrace();
+                }
+            }
         }
     }
 

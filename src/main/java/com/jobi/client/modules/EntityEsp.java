@@ -9,8 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.monster.Drowned;
-import net.minecraft.world.item.Items;
 
 /** Entities that tend to give away bases, farms and danger. */
 public class EntityEsp extends EspModule {
@@ -27,9 +25,6 @@ public class EntityEsp extends EspModule {
     private final BoolSetting llamas = bool("Llamas / wandering traders", false);
     private final BoolSetting skeletons = bool("Skeletons", false);
     private final BoolSetting tridents = bool("Drowned holding tridents", false);
-    private final BoolSetting skeletons = bool("Skeletons / strays", false);
-    private final BoolSetting traders = bool("Wandering traders", false);
-    private final BoolSetting tridentDrowned = bool("Drowned with tridents", true);
     private final BoolSetting projectiles = bool("Arrows / pearls", false);
 
     public EntityEsp() {
@@ -71,11 +66,6 @@ public class EntityEsp extends EspModule {
     protected void collect(Minecraft mc, List<EspBox> out) {
         for (Entity e : mc.level.entitiesForRendering()) {
             int color = colorOf(e.getType());
-            if (color == 0) {
-                if (skeletons.get() && (e.getType() == EntityType.SKELETON || e.getType() == EntityType.STRAY)) color = 0xFFD0D0D0;
-                else if (traders.get() && e.getType() == EntityType.WANDERING_TRADER) color = 0xFF40A0FF;
-                else if (tridentDrowned.get() && e instanceof Drowned d && d.getMainHandItem().is(Items.TRIDENT)) color = 0xFF30E0D0;
-            }
             if (color == 0 && tridents.get() && e instanceof net.minecraft.world.entity.LivingEntity le
                     && e.getType() == EntityType.DROWNED
                     && le.getMainHandItem().is(net.minecraft.world.item.Items.TRIDENT)) color = 0xFF40E0D0;

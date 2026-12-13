@@ -2,6 +2,7 @@ package com.jobi.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.jobi.client.gui.Notifier;
 import com.jobi.client.module.ModuleManager;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -16,6 +17,8 @@ import net.minecraft.world.phys.Vec3;
  * between versions. Newer versions also need a line width on each vertex. Everything that touches them is in this file.
  */
 public final class EspRenderer {
+    private static boolean failed = false;
+
     private EspRenderer() {}
 
     public static void init() {
@@ -24,31 +27,37 @@ public final class EspRenderer {
 
     private static void render(WorldRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
+        if (failed || mc.level == null || mc.player == null) return;
 
         List<EspBox> boxes = ModuleManager.collectBoxes();
         if (boxes.isEmpty()) return;
 
-        MultiBufferSource consumers = context.consumers();
-        PoseStack stack = context.matrices();
-        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        try {
+            MultiBufferSource consumers = context.consumers();
+            PoseStack stack = context.matrices();
+            Vec3 cam = mc.gameRenderer.getMainCamera().position();
 
-        VertexConsumer vc = consumers.getBuffer(EspLayers.LINES);
-        PoseStack.Pose pose = stack.last();
-        Vec3 look = mc.player.getLookAngle();
-        float sx = (float) (look.x * 0.5), sy = (float) (look.y * 0.5), sz = (float) (look.z * 0.5);
-        for (EspBox box : boxes) {
-            drawBox(pose, vc, box, cam);
-            if (box.tracer()) {
-                Vec3 center = box.box().getCenter();
-                line(pose, vc, sx, sy, sz,
-                        (float) (center.x - cam.x), (float) (center.y - cam.y), (float) (center.z - cam.z),
-                        box.argb());
+            VertexConsumer vc = consumers.getBuffer(EspLayers.LINES);
+            PoseStack.Pose pose = stack.last();
+            Vec3 look = mc.player.getLookAngle();
+            float sx = (float) (look.x * 0.5), sy = (float) (look.y * 0.5), sz = (float) (look.z * 0.5);
+            for (EspBox box : boxes) {
+                drawBox(pose, vc, box, cam);
+                if (box.tracer()) {
+                    Vec3 center = box.box().getCenter();
+                    line(pose, vc, sx, sy, sz,
+                            (float) (center.x - cam.x), (float) (center.y - cam.y), (float) (center.z - cam.z),
+                            box.argb());
+                }
             }
-        }
 
-        if (consumers instanceof MultiBufferSource.BufferSource source) {
-            source.endBatch(EspLayers.LINES);
+            if (consumers instanceof MultiBufferSource.BufferSource source) {
+                source.endBatch(EspLayers.LINES);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            failed = true; // stop drawing instead of crashing the game
+            Notifier.push("ESP drawing error: " + e, 0xFFFF5555);
+            e.printStackTrace();
         }
     }
 
