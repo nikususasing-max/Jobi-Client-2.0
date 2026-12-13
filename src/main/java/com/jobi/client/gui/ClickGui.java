@@ -27,7 +27,7 @@ import org.lwjgl.glfw.GLFW;
  * VERSION-SENSITIVE: input event signatures (KeyEvent, MouseButtonEvent) changed in 1.21.9.
  */
 public class ClickGui extends Screen {
-    private static final int W = 118;
+    private int W = 118;
     private static final int GAP = 4;
     private static final int ROW = 13;
     private static final int HEAD = 15;
@@ -58,18 +58,16 @@ public class ClickGui extends Screen {
 
     @Override
     protected void init() {
-        int perRow = Math.max(1, (this.width - 6) / (W + GAP));
-        int[] rowTop = new int[Category.values().length + 2];
+        int n = Category.values().length;
+        W = Mth.clamp((this.width - 12 - GAP * (n - 1)) / n, 48, 118);
+        int total = n * W + (n - 1) * GAP;
+        int left = Math.max(2, (this.width - total) / 2);
         int i = 0;
         for (Category c : Category.values()) {
             Panel p = PANELS.computeIfAbsent(c, k -> new Panel());
-            int row = i / perRow;
-            int col = i % perRow;
-            int height = HEAD + modulesIn(c).size() * ROW + 8;
-            rowTop[row + 1] = Math.max(rowTop[row + 1], rowTop[row] + height);
             if (!p.moved) {
-                p.x = 6 + col * (W + GAP);
-                p.y = 22 + rowTop[row];
+                p.x = left + i * (W + GAP);
+                p.y = 28;
             }
             i++;
         }
@@ -135,31 +133,65 @@ public class ClickGui extends Screen {
         return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
     }
 
+    /** Draws text, shrinking it (down to 60%) to fit maxW, then trimming if still too long. */
+    private void fit(GuiGraphics g, String s, int x, int y, int color, int maxW, boolean center) {
+        int w = this.font.width(s);
+        float sc = 1f;
+        if (w > maxW) sc = Math.max(0.6f, (float) maxW / w);
+        String out = s;
+        if (w * sc > maxW) out = this.font.plainSubstrByWidth(s, (int) (maxW / sc));
+        float ow = this.font.width(out) * sc;
+        float dx = center ? (maxW - ow) / 2f : 0f;
+        g.pose().pushMatrix();
+        g.pose().translate(x + dx, y + (9 - 9 * sc) / 2f);
+        g.pose().scale(sc, sc);
+        g.drawString(this.font, out, 0, 0, color);
+        g.pose().popMatrix();
+    }
+
     private void text(GuiGraphics g, String s, int x, int y, int color, int width) {
-        g.drawString(this.font, this.font.plainSubstrByWidth(s, width), x, y, color);
+        fit(g, s, x, y, color, width, false);
+    }
+
+    private static void border(GuiGraphics g, int x1, int y1, int x2, int y2, int c) {
+        g.fill(x1, y1, x2, y1 + 1, c);
+        g.fill(x1, y2 - 1, x2, y2, c);
+        g.fill(x1, y1, x1 + 1, y2, c);
+        g.fill(x2 - 1, y1, x2, y2, c);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
 
+        // top bar
+        g.fillGradient(0, 0, this.width, 19, 0xF0300808, 0xE0140606);
+        g.fill(0, 19, this.width, 20, 0xFFD02828);
+        g.drawString(this.font, "JOBI", 6, 6, 0xFFFF4A4A);
+        g.drawString(this.font, "CLIENT", 6 + this.font.width("JOBI "), 6, 0xFFFFFFFF);
+
         int tabsW = 0;
         for (String t : TABS) tabsW += this.font.width(t) + 16;
         int tx = this.width / 2 - tabsW / 2;
         for (int i = 0; i < TABS.length; i++) {
             int w = this.font.width(TABS[i]) + 16;
-            g.fill(tx, 2, tx + w, 16, i == tab ? 0xF0D02828 : 0xE0501010);
-            g.drawString(this.font, TABS[i], tx + 8, 5, 0xFFFFFFFF);
+            boolean sel = i == tab;
+            boolean hov = mouseX >= tx && mouseX < tx + w && mouseY >= 2 && mouseY < 16;
+            if (sel) g.fillGradient(tx, 2, tx + w, 17, 0xF0E03030, 0xF0902020);
+            else g.fill(tx, 2, tx + w, 17, hov ? 0xA0602020 : 0x60301010);
+            if (sel) g.fill(tx, 17, tx + w, 19, 0xFFFFFFFF);
+            g.drawString(this.font, TABS[i], tx + 8, 6, sel ? 0xFFFFFFFF : 0xFFE0B0B0);
             tx += w;
         }
 
         if (tab != 0) {
-            int by = 24;
+            int by = 28;
             for (Btn b : tabButtons()) {
                 boolean hover = mouseX >= 6 && mouseX < 6 + 200 && mouseY >= by && mouseY < by + ROW;
-                int bg = b.on().getAsBoolean() ? 0xE02A6A45 : (hover ? 0xE0482828 : 0xE0201416);
-                g.fill(6, by, 206, by + ROW, bg);
-                text(g, b.label(), 10, by + 3, 0xFFFFFFFF, 192);
+                boolean on = b.on().getAsBoolean();
+                g.fill(6, by, 206, by + ROW, on ? 0xE02A6A45 : (hover ? 0xE0482828 : 0xE0181012));
+                g.fill(6, by, 8, by + ROW, on ? 0xFF50E090 : 0xFFD02828);
+                text(g, b.label(), 13, by + 3, 0xFFFFFFFF, 188);
                 by += ROW + 2;
             }
             return;
@@ -168,15 +200,26 @@ public class ClickGui extends Screen {
         for (Category c : Category.values()) {
             Panel p = PANELS.get(c);
             int hy = p.y + scroll;
-            g.fill(p.x, hy, p.x + W, hy + HEAD - 1, 0xF0D02828);
-            g.drawCenteredString(this.font, c.title, p.x + W / 2, hy + 3, 0xFFFFFFFF);
-            g.drawString(this.font, p.collapsed ? "+" : "-", p.x + W - 10, hy + 3, 0xFFFFFFFF);
+            List<Row> rs = rows(c);
+            int bottom = hy + HEAD - 1;
+            for (Row r : rs) bottom = Math.max(bottom, r.y() + ROW);
 
-            for (Row r : rows(c)) {
+            // panel body + shadow + border
+            g.fill(p.x + 2, hy + 2, p.x + W + 2, bottom + 3, 0x50000000);
+            g.fill(p.x, hy, p.x + W, bottom + 1, 0xD00C0709);
+            border(g, p.x - 1, hy - 1, p.x + W + 1, bottom + 2, 0xFF601818);
+
+            // header
+            g.fillGradient(p.x, hy, p.x + W, hy + HEAD - 1, 0xFFE03030, 0xFF8A1818);
+            g.fill(p.x, hy + HEAD - 1, p.x + W, hy + HEAD, 0xFFFF6060);
+            fit(g, c.title, p.x + 4, hy + 3, 0xFFFFFFFF, W - 18, true);
+            g.drawString(this.font, p.collapsed ? "+" : "-", p.x + W - 9, hy + 3, 0xFFFFFFFF);
+
+            for (Row r : rs) {
                 boolean hover = mouseX >= p.x && mouseX < p.x + W && mouseY >= r.y() && mouseY < r.y() + ROW;
                 if (r.special() != null) {
                     Module m = r.module();
-                    g.fill(p.x + 4, r.y(), p.x + W, r.y() + ROW, hover ? 0xE0302838 : 0xE0100C16);
+                    g.fill(p.x + 3, r.y(), p.x + W - 1, r.y() + ROW, hover ? 0xE0302838 : 0xE0141020);
                     String label = r.special().equals("bind")
                             ? (listening == m ? "Press a key... (Esc cancels)"
                                     : "Keybind: " + (m.key == -1 ? "none" : keyName(m.key)))
@@ -184,30 +227,33 @@ public class ClickGui extends Screen {
                     text(g, label, p.x + 7, r.y() + 3, 0xFF9FD8FF, W - 12);
                 } else if (r.bool() == null && r.integer() == null) {
                     Module m = r.module();
-                    int bg = m.isEnabled() ? 0xE0B02020 : (hover ? 0xE0482828 : 0xE0201416);
-                    g.fill(p.x, r.y(), p.x + W, r.y() + ROW, bg);
+                    boolean on = m.isEnabled();
+                    if (on) g.fillGradient(p.x + 1, r.y(), p.x + W - 1, r.y() + ROW, 0xF0C02828, 0xF0801818);
+                    else g.fill(p.x + 1, r.y(), p.x + W - 1, r.y() + ROW, hover ? 0xE0402020 : 0x90181012);
+                    g.fill(p.x + 1, r.y(), p.x + 3, r.y() + ROW, on ? 0xFFFFFFFF : (hover ? 0xFFFF6060 : 0xFF501818));
                     String label = m.name;
                     if (m.holdMode) label += " (hold)";
                     if (m.key != -1) label += " [" + keyName(m.key) + "]";
                     if (listening == m) label = "press a key...";
-                    g.drawCenteredString(this.font, this.font.plainSubstrByWidth(label, W - 6),
-                            p.x + W / 2, r.y() + 3, m.isEnabled() ? 0xFFFFFFFF : 0xFFD8D0E8);
+                    fit(g, label, p.x + 5, r.y() + 3, on ? 0xFFFFFFFF : 0xFFD0C0C0, W - 8, true);
                 } else if (r.bool() != null) {
                     BoolSetting s = r.bool();
-                    int bg = s.get() ? 0xE02A6A45 : (hover ? 0xE0302838 : 0xE0100C16);
-                    g.fill(p.x + 4, r.y(), p.x + W, r.y() + ROW, bg);
-                    text(g, s.name, p.x + 7, r.y() + 3, 0xFFDDDDDD, W - 12);
+                    boolean on = s.get();
+                    g.fill(p.x + 3, r.y(), p.x + W - 1, r.y() + ROW, on ? 0xE02A6A45 : (hover ? 0xE0302838 : 0xE0141020));
+                    g.fill(p.x + 3, r.y(), p.x + 5, r.y() + ROW, on ? 0xFF50E090 : 0xFF404050);
+                    text(g, s.name, p.x + 8, r.y() + 3, 0xFFDDDDDD, W - 13);
                 } else {
                     IntSetting s = r.integer();
-                    g.fill(p.x + 4, r.y(), p.x + W, r.y() + ROW, hover ? 0xE0302838 : 0xE0100C16);
-                    text(g, s.name + ": " + s.get(), p.x + 7, r.y() + 3, 0xFFFFD27A, W - 12);
+                    g.fill(p.x + 3, r.y(), p.x + W - 1, r.y() + ROW, hover ? 0xE0302838 : 0xE0141020);
+                    g.fill(p.x + 3, r.y(), p.x + 5, r.y() + ROW, 0xFFFFD27A);
+                    text(g, s.name + ": " + s.get(), p.x + 8, r.y() + 3, 0xFFFFD27A, W - 13);
                 }
             }
         }
 
-        g.drawString(this.font,
-                "Left: toggle | Right: settings (set keybind there) | Drag titles | R-Shift: close",
-                6, this.height - 11, 0xFF999999);
+        g.fill(0, this.height - 13, this.width, this.height, 0xB0100606);
+        fit(g, "Left: toggle | Right: settings + keybind | Drag titles | Scroll | R-Shift: close",
+                6, this.height - 10, 0xFFAAAAAA, this.width - 12, false);
     }
 
     @Override
@@ -228,7 +274,7 @@ public class ClickGui extends Screen {
             tx += w;
         }
         if (tab != 0) {
-            int by = 24;
+            int by = 28;
             for (Btn b : tabButtons()) {
                 if (button == 0 && mx >= 6 && mx < 206 && my >= by && my < by + ROW) {
                     b.action().run();
