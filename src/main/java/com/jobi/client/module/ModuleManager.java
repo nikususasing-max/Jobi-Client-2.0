@@ -26,16 +26,26 @@ public final class ModuleManager {
     public static void init() {
         reg(new HudModule(), Category.MISC);
         reg(new KillAura(), Category.COMBAT);
+        reg(new TriggerBot(), Category.COMBAT);
         reg(new AutoTotem(), Category.COMBAT);
         reg(new AutoRespawn(), Category.PLAYER);
         reg(new AntiAfk(), Category.PLAYER);
+        reg(new DeathPoint(), Category.PLAYER);
+        reg(new Warnings(), Category.PLAYER);
+        reg(new Sneak(), Category.PLAYER);
+        reg(new Panic(), Category.MISC);
         reg(new Sprint(), Category.MOVEMENT);
         reg(new AutoJump(), Category.MOVEMENT);
         reg(new AutoWalk(), Category.MOVEMENT);
         reg(new Fly(), Category.MOVEMENT);
         reg(new Speed(), Category.MOVEMENT);
         reg(new Step(), Category.MOVEMENT);
+        reg(new HighJump(), Category.MOVEMENT);
+        reg(new AirJump(), Category.MOVEMENT);
+        reg(new Spider(), Category.MOVEMENT);
+        reg(new Jesus(), Category.MOVEMENT);
         reg(new Freelook(), Category.RENDER);
+        reg(new Freecam(), Category.RENDER);
         reg(new Fullbright(), Category.RENDER);
         reg(new PlayerEsp(), Category.RENDER);
         reg(new ItemEsp(), Category.RENDER);
@@ -48,6 +58,11 @@ public final class ModuleManager {
         reg(new StructureEsp(), Category.RENDER);
         reg(new BaseBlocksEsp(), Category.RENDER);
         reg(new LightOverlay(), Category.RENDER);
+        reg(new HoleEsp(), Category.RENDER);
+        reg(new HazardEsp(), Category.RENDER);
+        reg(new NetherEsp(), Category.RENDER);
+        reg(new ChunkBorders(), Category.RENDER);
+        reg(new Breadcrumbs(), Category.RENDER);
         reg(new AutoMine(), Category.WORLD);
         reg(new PlayerDetector(), Category.MISC);
         reg(new ChunkFinder(), Category.WORLD);
