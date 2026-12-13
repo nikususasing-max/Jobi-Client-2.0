@@ -27,4 +27,23 @@ public abstract class CameraMixin {
         Freelook f = ModuleManager.get(Freelook.class);
         return f != null && f.isEnabled() ? f.pitch : xRot;
     }
+
+    // While Freecam is on, the camera position comes from Freecam itself (updated every frame).
+    @ModifyVariable(method = "setPosition(DDD)V", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
+    private double jobi$x(double x) {
+        Freecam c = ModuleManager.get(Freecam.class);
+        return c != null && c.isEnabled() ? c.frameEye().x : x;
+    }
+
+    @ModifyVariable(method = "setPosition(DDD)V", at = @At("HEAD"), argsOnly = true, ordinal = 1, require = 0)
+    private double jobi$y(double y) {
+        Freecam c = ModuleManager.get(Freecam.class);
+        return c != null && c.isEnabled() ? c.frameEye().y : y;
+    }
+
+    @ModifyVariable(method = "setPosition(DDD)V", at = @At("HEAD"), argsOnly = true, ordinal = 2, require = 0)
+    private double jobi$z(double z) {
+        Freecam c = ModuleManager.get(Freecam.class);
+        return c != null && c.isEnabled() ? c.frameEye().z : z;
+    }
 }

@@ -38,6 +38,7 @@ public class Freecam extends Module {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         eye = mc.player.getEyePosition();
+        lastNs = 0;
         yaw = mc.player.getYRot();
         pitch = mc.player.getXRot();
         previousCamera = mc.options.getCameraType();
@@ -84,20 +85,32 @@ public class Freecam extends Module {
             mc.player.input = blank; // the real player gets no movement input
         }
 
-        double s = speed.get() * 0.2;
+        place(false);
+    }
+
+    private long lastNs = 0;
+
+    /** Current camera position. Moves the camera a little each frame, so flying is smooth at any frame rate. */
+    public Vec3 frameEye() {
+        long now = System.nanoTime();
+        if (lastNs == 0 || now - lastNs > 500_000_000L) lastNs = now;
+        if (now - lastNs < 2_000_000L) return eye;
+        double dt = (now - lastNs) / 1.0e9;
+        lastNs = now;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null) return eye;
+
+        double s = speed.get() * 4.0 * dt;
         double fwd = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
         double side = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
         double up = (mc.options.keyJump.isDown() ? 1 : 0) - (mc.options.keyShift.isDown() ? 1 : 0);
-
-        // the camera is forced to use yaw/pitch, so move along that exact look direction
         double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch);
         double lx = -Math.sin(yr) * Math.cos(pr), ly = -Math.sin(pr), lz = Math.cos(yr) * Math.cos(pr);
-        double sx = Math.cos(yr), sz = Math.sin(yr); // left vector
-        double dx = lx * fwd + sx * side;
+        double dx = lx * fwd + Math.cos(yr) * side;
         double dy = ly * fwd + up;
-        double dz = lz * fwd + sz * side;
+        double dz = lz * fwd + Math.sin(yr) * side;
         eye = eye.add(dx * s, dy * s, dz * s);
-        place(false);
+        return eye;
     }
 
     public boolean isCamera(Object entity) {
