@@ -5,6 +5,7 @@
   "client": [
     "BlockMixin",
     "CameraMixin",
+    "GameRendererMixin",
     "EntityMixin"
   ],
   "injectors": {
