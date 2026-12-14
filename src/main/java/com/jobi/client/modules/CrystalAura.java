@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,9 +21,10 @@ import net.minecraft.world.phys.Vec3;
 public class CrystalAura extends Module {
     private final BoolSetting place = bool("Place crystals", true);
     private final BoolSetting breakIt = bool("Break crystals", true);
-    private final IntSetting targetRange = integer("Target range", 8, 3, 12, 1);
-    private final IntSetting delay = integer("Delay (ticks)", 2, 0, 10, 1);
-    private final IntSetting minSelf = integer("Min distance from you", 3, 1, 6, 1);
+    private final BoolSetting autoSwitch = bool("Auto switch to crystals", true);
+    private final IntSetting targetRange = integer("Target range", 10, 3, 14, 1);
+    private final IntSetting delay = integer("Delay (ticks)", 1, 0, 10, 1);
+    private final IntSetting minSelf = integer("Min distance from you", 2, 0, 6, 1);
     private int cooldown;
 
     public CrystalAura() {
@@ -43,17 +45,24 @@ public class CrystalAura extends Module {
         return best;
     }
 
+    private boolean crystalAt(Minecraft mc, BlockPos base) {
+        AABB box = new AABB(base.getX(), base.getY() + 1, base.getZ(), base.getX() + 1, base.getY() + 3, base.getZ() + 1);
+        return !mc.level.getEntitiesOfClass(EndCrystal.class, box).isEmpty();
+    }
+
     @Override
     public void onTick(Minecraft mc) {
         if (mc.gameMode == null || mc.screen != null) return;
         if (cooldown-- > 0) return;
         Player t = target(mc);
         if (t == null) return;
+        Vec3 eye = mc.player.getEyePosition();
 
         if (breakIt.get()) {
             for (Entity e : mc.level.entitiesForRendering()) {
                 if (!(e instanceof EndCrystal) || !e.isAlive()) continue;
-                if (mc.player.distanceTo(e) > 4.5 || e.distanceTo(t) > 6.5) continue;
+                // the server only accepts hits within about 3 blocks
+                if (e.getBoundingBox().distanceToSqr(eye) > 2.9 * 2.9 || e.distanceTo(t) > 7.0) continue;
                 mc.gameMode.attack(mc.player, e);
                 mc.player.swing(InteractionHand.MAIN_HAND);
                 cooldown = delay.get();
@@ -63,17 +72,23 @@ public class CrystalAura extends Module {
 
         if (!place.get()) return;
         InteractionHand hand = null;
-        if (mc.player.getMainHandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.MAIN_HAND;
-        else if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.OFF_HAND;
+        if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.OFF_HAND;
+        else if (mc.player.getMainHandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.MAIN_HAND;
+        else if (autoSwitch.get()) {
+            int slot = HotbarUtil.find(mc, s -> s.is(Items.END_CRYSTAL));
+            if (slot >= 0) {
+                HotbarUtil.select(mc, slot);
+                hand = InteractionHand.MAIN_HAND;
+            }
+        }
         if (hand == null) return;
 
-        Vec3 eye = mc.player.getEyePosition();
         BlockPos base = mc.player.blockPosition();
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -5; dx <= 5; dx++) {
-            for (int dy = -3; dy <= 2; dy++) {
+            for (int dy = -4; dy <= 3; dy++) {
                 for (int dz = -5; dz <= 5; dz++) {
                     p.set(base.getX() + dx, base.getY() + dy, base.getZ() + dz);
                     BlockState s = mc.level.getBlockState(p);
@@ -84,7 +99,8 @@ public class CrystalAura extends Module {
                     if (!mc.level.getBlockState(p.above()).isAir()) continue;
                     if (!mc.level.getBlockState(p.above(2)).isAir()) continue;
                     double d = top.distanceTo(t.position());
-                    if (d > 6.0 || d >= bestDist) continue;
+                    if (d > 7.0 || d >= bestDist) continue;
+                    if (crystalAt(mc, p)) continue;
                     bestDist = d;
                     best = p.immutable();
                 }

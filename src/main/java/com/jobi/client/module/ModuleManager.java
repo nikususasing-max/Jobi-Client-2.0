@@ -71,6 +71,13 @@ public final class ModuleManager {
         reg(new AimAssist(), Category.COMBAT);
         reg(new CrystalAura(), Category.COMBAT);
         reg(new AutoArmor(), Category.COMBAT);
+        reg(new ShieldBreaker(), Category.COMBAT);
+        reg(new AnchorAura(), Category.COMBAT);
+        reg(new Surround(), Category.COMBAT);
+        reg(new ChestStealer(), Category.WORLD);
+        reg(new Scaffold(), Category.MOVEMENT);
+        reg(new ItemCounter(), Category.MISC);
+        reg(new PlayerLog(), Category.PLAYER);
         reg(new Fullbright(), Category.RENDER);
         reg(new PlayerEsp(), Category.RENDER);
         reg(new ItemEsp(), Category.RENDER);
