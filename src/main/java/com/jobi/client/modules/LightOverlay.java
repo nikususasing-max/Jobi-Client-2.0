@@ -12,12 +12,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 
-/** Marks floor spots where hostile mobs can spawn (red = block light 0, yellow = low light). */
+/** Marks floor spots where hostile mobs can spawn (red = always, yellow = at night). */
 public class LightOverlay extends EspModule {
     private static final int MAX_BOXES = 3000;
 
     private final IntSetting range = integer("Range (blocks)", 12, 4, 32, 2);
-    private final BoolSetting low = bool("Also show light 1-7 (yellow)", false);
+    private final BoolSetting night = bool("Yellow: only spawns at night", true);
 
     public LightOverlay() {
         super("Light Overlay", "Shows where mobs can spawn: red squares on dark floor spots.");
@@ -44,14 +44,13 @@ public class LightOverlay extends EspModule {
                     below.set(pos.getX(), pos.getY() - 1, pos.getZ());
                     if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;
 
-                    int light = level.getBrightness(LightLayer.BLOCK, pos);
-                    int color;
-                    if (light == 0) color = 0xFFFF3030;
-                    else if (low.get() && light < 8) color = 0xFFFFD030;
-                    else continue;
+                    // mobs need block light 0; red = dark enough any time, yellow = only dark enough at night
+                    if (level.getBrightness(LightLayer.BLOCK, pos) != 0) continue;
+                    int color = level.getBrightness(LightLayer.SKY, pos) <= 7 ? 0xFFFF3030 : 0xFFFFD030;
+                    if (color == 0xFFFFD030 && !night.get()) continue;
 
                     double x = pos.getX(), y = pos.getY(), z = pos.getZ();
-                    out.add(new EspBox(new AABB(x + 0.1, y + 0.01, z + 0.1, x + 0.9, y + 0.03, z + 0.9), color));
+                    out.add(new EspBox(new AABB(x + 0.1, y + 0.02, z + 0.1, x + 0.9, y + 0.06, z + 0.9), color));
                     if (out.size() >= MAX_BOXES) return;
                 }
             }

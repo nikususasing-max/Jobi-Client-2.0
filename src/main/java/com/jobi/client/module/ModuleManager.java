@@ -105,6 +105,9 @@ public final class ModuleManager {
         reg(new SusChunkFinder(), Category.WORLD);
         reg(new BaseFinder(), Category.WORLD);
 
+        for (Macro m : Macro.presets()) reg(m, Category.MACRO);
+        for (Macro m : MacroFile.load()) reg(m, Category.MACRO);
+
         get(HudModule.class).setEnabled(true); // on by default; a saved config can turn it off
         load();
         HudRenderer.init();

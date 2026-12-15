@@ -9,7 +9,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.List;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public class CrystalAura extends Module {
     private final BoolSetting place = bool("Place crystals", true);
     private final BoolSetting breakIt = bool("Break crystals", true);
+    private final BoolSetting mobs = bool("Also target hostile mobs", true);
     private final BoolSetting autoSwitch = bool("Auto switch to crystals", true);
     private final IntSetting targetRange = integer("Target range", 10, 3, 14, 1);
     private final IntSetting delay = integer("Delay (ticks)", 1, 0, 10, 1);
@@ -31,18 +33,16 @@ public class CrystalAura extends Module {
         super("Crystal Aura", "Places and breaks end crystals around the nearest player.");
     }
 
-    private Player target(Minecraft mc) {
-        Player best = null;
-        double bd = targetRange.get();
-        for (Player p : mc.level.players()) {
-            if (p == mc.player || !p.isAlive() || p.isSpectator()) continue;
-            double d = mc.player.distanceTo(p);
-            if (d <= bd) {
-                bd = d;
-                best = p;
-            }
-        }
-        return best;
+    private String status = "starting";
+
+    @Override
+    public List<String> hudLines() {
+        return List.of("Crystal Aura: " + status);
+    }
+
+    @Override
+    public void onEnable() {
+        status = "starting";
     }
 
     private boolean crystalAt(Minecraft mc, BlockPos base) {
@@ -54,8 +54,11 @@ public class CrystalAura extends Module {
     public void onTick(Minecraft mc) {
         if (mc.gameMode == null || mc.screen != null) return;
         if (cooldown-- > 0) return;
-        Player t = target(mc);
-        if (t == null) return;
+        LivingEntity t = PvpTarget.nearest(mc, targetRange.get(), mobs.get());
+        if (t == null) {
+            status = "no target in range";
+            return;
+        }
         Vec3 eye = mc.player.getEyePosition();
 
         if (breakIt.get()) {
@@ -70,7 +73,10 @@ public class CrystalAura extends Module {
             }
         }
 
-        if (!place.get()) return;
+        if (!place.get()) {
+            status = "breaking only";
+            return;
+        }
         InteractionHand hand = null;
         if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.OFF_HAND;
         else if (mc.player.getMainHandItem().is(Items.END_CRYSTAL)) hand = InteractionHand.MAIN_HAND;
@@ -81,7 +87,10 @@ public class CrystalAura extends Module {
                 hand = InteractionHand.MAIN_HAND;
             }
         }
-        if (hand == null) return;
+        if (hand == null) {
+            status = "no end crystals in your hotbar";
+            return;
+        }
 
         BlockPos base = mc.player.blockPosition();
         BlockPos best = null;
@@ -106,7 +115,11 @@ public class CrystalAura extends Module {
                 }
             }
         }
-        if (best == null) return;
+        if (best == null) {
+            status = "no obsidian/bedrock spot near " + t.getName().getString();
+            return;
+        }
+        status = "placing near " + t.getName().getString();
         Vec3 hit = new Vec3(best.getX() + 0.5, best.getY() + 1.0, best.getZ() + 0.5);
         mc.gameMode.useItemOn(mc.player, hand, new BlockHitResult(hit, Direction.UP, best, false));
         mc.player.swing(hand);

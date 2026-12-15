@@ -6,7 +6,8 @@ public enum Category {
     MOVEMENT("Movement"),
     RENDER("Render"),
     WORLD("World"),
-    MISC("Misc");
+    MISC("Misc"),
+    MACRO("Macros");
 
     public final String title;
 

@@ -9,7 +9,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 public class AnchorAura extends Module {
     private final BoolSetting doubleAnchor = bool("Double anchor", true);
     private final IntSetting delay = integer("Delay (ticks)", 1, 0, 10, 1);
+    private final BoolSetting mobs = bool("Also target hostile mobs", true);
     private final IntSetting targetRange = integer("Target range", 6, 3, 8, 1);
 
     private final List<BlockPos> spots = new ArrayList<>();
@@ -48,21 +49,15 @@ public class AnchorAura extends Module {
         timeout = 0;
     }
 
-    private Player target(Minecraft mc) {
-        Player best = null;
-        double bd = targetRange.get();
-        for (Player p : mc.level.players()) {
-            if (p == mc.player || !p.isAlive() || p.isSpectator()) continue;
-            double d = mc.player.distanceTo(p);
-            if (d <= bd) {
-                bd = d;
-                best = p;
-            }
-        }
-        return best;
+    private String status = "starting";
+    private int wait;
+
+    @Override
+    public List<String> hudLines() {
+        return List.of("Anchor Aura: " + status);
     }
 
-    private void findSpots(Minecraft mc, Player t) {
+    private void findSpots(Minecraft mc, LivingEntity t) {
         Vec3 eye = mc.player.getEyePosition();
         Vec3 aim = t.getEyePosition();
         BlockPos base = t.blockPosition();
@@ -101,12 +96,26 @@ public class AnchorAura extends Module {
         }
 
         if (phase == 0) {
-            Player t = target(mc);
-            if (t == null) return;
-            if (HotbarUtil.find(mc, s -> s.is(Items.RESPAWN_ANCHOR)) < 0) return;
-            if (HotbarUtil.find(mc, s -> s.is(Items.GLOWSTONE)) < 0) return;
+            LivingEntity t = PvpTarget.nearest(mc, targetRange.get(), mobs.get());
+            if (t == null) {
+                status = "no target in range";
+                return;
+            }
+            if (HotbarUtil.find(mc, s -> s.is(Items.RESPAWN_ANCHOR)) < 0) {
+                status = "need respawn anchors in your hotbar";
+                return;
+            }
+            if (HotbarUtil.find(mc, s -> s.is(Items.GLOWSTONE)) < 0) {
+                status = "need glowstone in your hotbar";
+                return;
+            }
             findSpots(mc, t);
-            if (spots.isEmpty()) return;
+            if (spots.isEmpty()) {
+                status = "no free spot next to " + t.getName().getString();
+                return;
+            }
+            status = "working";
+            wait = 0;
             origSlot = HotbarUtil.selected(mc);
             phase = 1;
             idx = 0;
@@ -143,7 +152,14 @@ public class AnchorAura extends Module {
             cooldown = delay.get();
         } else if (phase == 2) {
             int slot = HotbarUtil.find(mc, s -> s.is(Items.GLOWSTONE));
-            if (slot < 0 || !mc.level.getBlockState(spot).is(Blocks.RESPAWN_ANCHOR)) {
+            if (!mc.level.getBlockState(spot).is(Blocks.RESPAWN_ANCHOR)) {
+                if (wait++ < 12) return; // wait for the server to confirm the anchor
+                wait = 0;
+                idx++;
+                return;
+            }
+            wait = 0;
+            if (slot < 0) {
                 idx++;
                 return;
             }
@@ -154,7 +170,11 @@ public class AnchorAura extends Module {
         } else {
             // detonate with anything that is not glowstone in hand
             int slot = HotbarUtil.find(mc, s -> !s.is(Items.GLOWSTONE));
-            if (slot < 0 || !mc.level.getBlockState(spot).is(Blocks.RESPAWN_ANCHOR)) {
+            if (!mc.level.getBlockState(spot).is(Blocks.RESPAWN_ANCHOR)) {
+                idx++;
+                return;
+            }
+            if (slot < 0) {
                 idx++;
                 return;
             }
